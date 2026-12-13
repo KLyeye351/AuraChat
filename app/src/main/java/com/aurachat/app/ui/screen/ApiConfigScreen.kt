@@ -820,67 +820,94 @@ private fun ProviderEditorScreen(
                         color = colors.textSecondary
                     )
                     Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceSubtle)
-                            .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(12.dp))
-                            .clickable(enabled = !isFetchingModels) {
-                                val draft = buildDraft()
-                                if (draft.baseUrl.isBlank()) {
-                                    statusFeedback = ConnectionTestResult(false, "请先填写 Base URL 再拉取模型")
-                                    return@clickable
-                                }
-                                isFetchingModels = true
-                                statusFeedback = null
-                                scope.launch {
-                                    val res = viewModel.fetchModelsForProvider(draft)
-                                    isFetchingModels = false
-                                    res.onSuccess { fetched ->
-                                        if (fetched.isEmpty()) {
-                                            statusFeedback = ConnectionTestResult(false, "接口返回了空的模型列表，请手动添加")
-                                        } else {
-                                            val merged = (models + fetched).distinct()
-                                            models.clear()
-                                            models.addAll(merged)
-                                            if (selectedModel.isBlank()) {
-                                                selectedModel = merged.first()
-                                            }
-                                            statusFeedback = ConnectionTestResult(
-                                                true,
-                                                "已成功拉取 ${fetched.size} 个模型"
-                                            )
-                                        }
-                                    }.onFailure { err ->
-                                        statusFeedback = ConnectionTestResult(
-                                            false,
-                                            err.message ?: "拉取模型列表失败"
-                                        )
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (isFetchingModels) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(13.dp),
-                                strokeWidth = 1.8.dp,
-                                color = colors.textPrimary
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.CloudDownload,
-                                contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(15.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.surfaceSubtle)
+                                .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(12.dp))
+                                .clickable {
+                                    models.clear()
+                                    models.addAll(brand.defaultModels)
+                                    selectedModel = brand.defaultModels.firstOrNull().orEmpty()
+                                    statusFeedback = ConnectionTestResult(
+                                        true,
+                                        "已重置为「${brand.displayName}」最新官方推荐模型"
+                                    )
+                                }
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "最新推荐",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
                             )
                         }
-                        Text(
-                            text = if (isFetchingModels) "拉取中…" else "一键拉取模型",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textPrimary
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.surfaceSubtle)
+                                .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(12.dp))
+                                .clickable(enabled = !isFetchingModels) {
+                                    val draft = buildDraft()
+                                    if (draft.baseUrl.isBlank()) {
+                                        statusFeedback = ConnectionTestResult(false, "请先填写 Base URL 再拉取模型")
+                                        return@clickable
+                                    }
+                                    isFetchingModels = true
+                                    statusFeedback = null
+                                    scope.launch {
+                                        val res = viewModel.fetchModelsForProvider(draft)
+                                        isFetchingModels = false
+                                        res.onSuccess { fetched ->
+                                            if (fetched.isEmpty()) {
+                                                statusFeedback = ConnectionTestResult(false, "接口返回了空的模型列表，请手动添加")
+                                            } else {
+                                                val merged = (models + fetched).distinct()
+                                                models.clear()
+                                                models.addAll(merged)
+                                                if (selectedModel.isBlank()) {
+                                                    selectedModel = merged.first()
+                                                }
+                                                statusFeedback = ConnectionTestResult(
+                                                    true,
+                                                    "已成功拉取 ${fetched.size} 个模型"
+                                                )
+                                            }
+                                        }.onFailure { err ->
+                                            statusFeedback = ConnectionTestResult(
+                                                false,
+                                                err.message ?: "拉取模型列表失败"
+                                            )
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (isFetchingModels) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(13.dp),
+                                    strokeWidth = 1.8.dp,
+                                    color = colors.textPrimary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.CloudDownload,
+                                    contentDescription = null,
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Text(
+                                text = if (isFetchingModels) "拉取中…" else "拉取模型",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textPrimary
+                            )
+                        }
                     }
                 }
 
@@ -893,7 +920,7 @@ private fun ProviderEditorScreen(
                     OutlinedTextField(
                         value = newModelInput,
                         onValueChange = { newModelInput = it },
-                        placeholder = { Text("输入模型 ID，如 gpt-4o / deepseek-chat", color = colors.textMuted) },
+                        placeholder = { Text("输入模型 ID，如 deepseek-flash / gpt-6.3-astra", color = colors.textMuted) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = fieldColors,

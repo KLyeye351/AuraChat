@@ -164,15 +164,21 @@ class AiApiClient {
             }
         }
 
-        val isReasoningOnlyModel = modelId.lowercase().let {
-            it.startsWith("o1") || it.startsWith("o3") || it.startsWith("o4")
+        val omitTemperature = modelId.lowercase().let {
+            val short = it.substringAfterLast('/')
+            short.startsWith("o1") ||
+                short.startsWith("o3") ||
+                short.startsWith("o4") ||
+                short.startsWith("gpt-5") ||
+                short.startsWith("gpt-6") ||
+                short.contains("reasoning")
         }
 
         val bodyJson = buildJsonObject {
             put("model", modelId)
             put("messages", messagesArray)
             put("stream", true)
-            if (!isReasoningOnlyModel) {
+            if (!omitTemperature) {
                 put("temperature", temperature.toDouble())
             }
         }.toString()

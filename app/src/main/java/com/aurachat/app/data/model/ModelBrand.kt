@@ -3,7 +3,8 @@ package com.aurachat.app.data.model
 import androidx.compose.ui.graphics.Color
 
 /**
- * 热门 AI 模型与服务商品牌定义，内置默认接口地址、协议类型、常用模型与品牌色。
+ * 热门 AI 模型与服务商品牌定义（已同步 2026 年底最新官方 API 模型 ID），
+ * 内置默认接口地址、协议类型、常用模型与品牌色。
  */
 enum class ModelBrand(
     val displayName: String,
@@ -20,7 +21,12 @@ enum class ModelBrand(
         accentDark = Color(0xFF34D399),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://api.openai.com/v1",
-        defaultModels = listOf("gpt-4o", "gpt-4.1", "gpt-4o-mini", "o3-mini", "gpt-5"),
+        defaultModels = listOf(
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.1-terra",
+            "gpt-6-luna"
+        ),
         keyHint = "sk-..."
     ),
     CLAUDE(
@@ -30,10 +36,10 @@ enum class ModelBrand(
         defaultProtocol = ApiProtocol.ANTHROPIC,
         defaultBaseUrl = "https://api.anthropic.com",
         defaultModels = listOf(
-            "claude-sonnet-4-20250514",
-            "claude-opus-4-20250514",
-            "claude-3-7-sonnet-20250219",
-            "claude-3-5-haiku-20241022"
+            "claude-sonnet-5-5",
+            "claude-opus-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-2"
         ),
         keyHint = "sk-ant-..."
     ),
@@ -44,9 +50,11 @@ enum class ModelBrand(
         defaultProtocol = ApiProtocol.GEMINI,
         defaultBaseUrl = "https://generativelanguage.googleapis.com",
         defaultModels = listOf(
-            "gemini-2.5-pro",
-            "gemini-2.5-flash",
-            "gemini-2.0-flash"
+            "gemini-4-neon",
+            "gemini-4-carbon",
+            "gemini-4-hydrogen",
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite"
         ),
         keyHint = "AIza..."
     ),
@@ -56,7 +64,10 @@ enum class ModelBrand(
         accentDark = Color(0xFF7B93FF),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://api.deepseek.com/v1",
-        defaultModels = listOf("deepseek-chat", "deepseek-reasoner"),
+        defaultModels = listOf(
+            "deepseek-flash",
+            "deepseek-v4-pro"
+        ),
         keyHint = "sk-..."
     ),
     QWEN(
@@ -65,7 +76,13 @@ enum class ModelBrand(
         accentDark = Color(0xFF8B85FF),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        defaultModels = listOf("qwen-max", "qwen-plus", "qwen-vl-max", "qwq-plus"),
+        defaultModels = listOf(
+            "qwen4-max",
+            "qwen3.8-max",
+            "qwen3.7-plus",
+            "qwen3.8-flash",
+            "qwen3-vl-plus"
+        ),
         keyHint = "sk-..."
     ),
     GROK(
@@ -74,7 +91,11 @@ enum class ModelBrand(
         accentDark = Color(0xFFF4F4F5),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://api.x.ai/v1",
-        defaultModels = listOf("grok-3", "grok-3-mini", "grok-2-vision-1212"),
+        defaultModels = listOf(
+            "grok-4.7",
+            "grok-4.6",
+            "grok-420-reasoning"
+        ),
         keyHint = "xai-..."
     ),
     KIMI(
@@ -83,7 +104,12 @@ enum class ModelBrand(
         accentDark = Color(0xFF60A5FA),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://api.moonshot.cn/v1",
-        defaultModels = listOf("kimi-k2-0711-preview", "moonshot-v1-auto", "moonshot-v1-8k-vision-preview"),
+        defaultModels = listOf(
+            "kimi-k3.1-pro",
+            "kimi-k3",
+            "kimi-k2.7-code",
+            "kimi-k2.6"
+        ),
         keyHint = "sk-..."
     ),
     GLM(
@@ -92,20 +118,28 @@ enum class ModelBrand(
         accentDark = Color(0xFF6985FF),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://open.bigmodel.cn/api/paas/v4",
-        defaultModels = listOf("glm-4-plus", "glm-4v-plus", "glm-z1-air"),
+        defaultModels = listOf(
+            "glm-5.4",
+            "glm-5.3",
+            "glm-5.3-Flash",
+            "glm-5v-turbo",
+            "glm-4.7"
+        ),
         keyHint = "id.secret"
     ),
     LLAMA(
-        displayName = "Llama",
+        displayName = "Meta / Llama",
         accentLight = Color(0xFF0668E1),
         accentDark = Color(0xFF4C9AFF),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
-        defaultBaseUrl = "https://api.groq.com/openai/v1",
+        defaultBaseUrl = "https://openrouter.ai/api/v1",
         defaultModels = listOf(
-            "meta-llama/llama-4-scout-17b-16e-instruct",
-            "llama-3.3-70b-versatile"
+            "meta/muse-wonder",
+            "meta/muse-ember",
+            "meta/llama-4-maverick",
+            "meta/llama-4-scout"
         ),
-        keyHint = "gsk_..."
+        keyHint = "sk-or-..."
     ),
     MISTRAL(
         displayName = "Mistral",
@@ -113,7 +147,12 @@ enum class ModelBrand(
         accentDark = Color(0xFFFF7A45),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://api.mistral.ai/v1",
-        defaultModels = listOf("mistral-large-latest", "pixtral-large-latest", "mistral-small-latest"),
+        defaultModels = listOf(
+            "mistral-large-4",
+            "mistral-small-2603",
+            "ministral-14b-latest",
+            "codestral-2508"
+        ),
         keyHint = "API Key"
     ),
     DOUBAO(
@@ -122,7 +161,12 @@ enum class ModelBrand(
         accentDark = Color(0xFF5C93FF),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://ark.cn-beijing.volces.com/api/v3",
-        defaultModels = listOf("doubao-1-5-pro-32k-250115", "doubao-1-5-vision-pro-32k-250115"),
+        defaultModels = listOf(
+            "doubao-seed-2-1-pro-260915",
+            "doubao-seed-evolving",
+            "doubao-seed-2-1-lite-260915",
+            "doubao-seed-code"
+        ),
         keyHint = "ARK API Key"
     ),
     CUSTOM(
@@ -131,7 +175,12 @@ enum class ModelBrand(
         accentDark = Color(0xFFA1A1AA),
         defaultProtocol = ApiProtocol.OPENAI_COMPATIBLE,
         defaultBaseUrl = "https://openrouter.ai/api/v1",
-        defaultModels = listOf("openai/gpt-4o", "anthropic/claude-sonnet-4", "deepseek/deepseek-r1"),
+        defaultModels = listOf(
+            "openai/gpt-6.3-astra",
+            "anthropic/claude-sonnet-5-5",
+            "google/gemini-4-neon",
+            "deepseek/deepseek-v4-pro"
+        ),
         keyHint = "sk-..."
     );
 
@@ -152,19 +201,21 @@ enum class ModelBrand(
             val m = modelId?.lowercase().orEmpty()
             if (m.isNotBlank()) {
                 when {
-                    m.contains("claude") || m.contains("anthropic") -> return CLAUDE
+                    m.contains("claude") || m.contains("anthropic") || m.contains("fable") -> return CLAUDE
                     m.contains("gemini") || m.contains("gemma") -> return GEMINI
                     m.contains("deepseek") -> return DEEPSEEK
                     m.contains("qwen") || m.contains("qwq") || m.contains("tongyi") -> return QWEN
                     m.contains("grok") -> return GROK
                     m.contains("kimi") || m.contains("moonshot") -> return KIMI
                     m.contains("glm") || m.contains("chatglm") || m.contains("zhipu") -> return GLM
-                    m.contains("llama") -> return LLAMA
-                    m.contains("mistral") || m.contains("pixtral") || m.contains("mixtral") -> return MISTRAL
-                    m.contains("doubao") || m.contains("ep-") -> return DOUBAO
-                    m.contains("gpt") || m.startsWith("o1") || m.startsWith("o3") ||
+                    m.contains("llama") || m.contains("muse-") || m.startsWith("meta/") -> return LLAMA
+                    m.contains("mistral") || m.contains("ministral") || m.contains("pixtral") ||
+                        m.contains("mixtral") || m.contains("codestral") || m.contains("magistral") -> return MISTRAL
+                    m.contains("doubao") || m.contains("dola-seed") || m.startsWith("seed-") || m.contains("ep-") -> return DOUBAO
+                    m.contains("gpt") || m.contains("astra") || m.contains("chatgpt") ||
+                        m.contains("openai") || m.startsWith("o1") || m.startsWith("o3") ||
                         m.startsWith("o4") || m.contains("/o1") || m.contains("/o3") ||
-                        m.contains("/o4") || m.contains("chatgpt") || m.contains("openai") -> return OPENAI
+                        m.contains("/o4") -> return OPENAI
                 }
             }
             if (fallback != CUSTOM) return fallback
