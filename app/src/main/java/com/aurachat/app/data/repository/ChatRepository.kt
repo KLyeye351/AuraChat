@@ -9,6 +9,7 @@ import com.aurachat.app.data.model.ChatMessage
 import com.aurachat.app.data.model.Conversation
 import com.aurachat.app.data.model.ModelBrand
 import com.aurachat.app.data.model.ProviderConfig
+import com.aurachat.app.data.model.ThinkingEffort
 import com.aurachat.app.data.network.AiApiClient
 import com.aurachat.app.data.network.ConnectionTestResult
 import com.aurachat.app.data.network.StreamChunk
@@ -193,11 +194,13 @@ class ChatRepository(
         history = history,
         systemPrompt = settings.systemPrompt,
         temperature = settings.temperature,
-        imageMaxDimension = settings.imageMaxDimension
+        imageMaxDimension = settings.imageMaxDimension,
+        thinkingEffort = settings.thinkingEffort
     )
 
     suspend fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode)
     suspend fun setSystemPrompt(prompt: String) = preferences.setSystemPrompt(prompt)
     suspend fun setTemperature(value: Float) = preferences.setTemperature(value)
     suspend fun setImageMaxDimension(maxDim: Int) = preferences.setImageMaxDimension(maxDim)
+    suspend fun setThinkingEffort(effort: ThinkingEffort) = preferences.setThinkingEffort(effort)
 }

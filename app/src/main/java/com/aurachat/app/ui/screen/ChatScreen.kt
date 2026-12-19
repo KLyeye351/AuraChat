@@ -66,6 +66,7 @@ import com.aurachat.app.ui.components.ConversationDrawerContent
 import com.aurachat.app.ui.components.FullScreenImageDialog
 import com.aurachat.app.ui.components.MessageItem
 import com.aurachat.app.ui.components.ModelPickerBottomSheet
+import com.aurachat.app.ui.components.ThinkingEffortBottomSheet
 import com.aurachat.app.ui.icons.ModelBrandAvatar
 import com.aurachat.app.ui.theme.AuraTheme
 import com.aurachat.app.util.ImageUtils
@@ -86,6 +87,7 @@ fun ChatScreen(
     val conversations by viewModel.conversations.collectAsState()
     val activeConversationId by viewModel.activeConversationId.collectAsState()
     val activeProvider by viewModel.activeProvider.collectAsState()
+    val settings by viewModel.settings.collectAsState()
     val messages by viewModel.messages.collectAsState()
     val inputText by viewModel.inputText.collectAsState()
     val pendingImages by viewModel.pendingImages.collectAsState()
@@ -98,6 +100,7 @@ fun ChatScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showModelPicker by remember { mutableStateOf(false) }
+    var showThinkingSheet by remember { mutableStateOf(false) }
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
 
@@ -230,6 +233,7 @@ fun ChatScreen(
                     ChatInputBar(
                         text = inputText,
                         pendingImages = pendingImages,
+                        thinkingEffort = settings.thinkingEffort,
                         isStreaming = isStreaming,
                         isProcessingImage = isProcessingImage,
                         onTextChange = viewModel::updateInputText,
@@ -239,6 +243,7 @@ fun ChatScreen(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
+                        onThinkingClick = { showThinkingSheet = true },
                         onRemoveImage = viewModel::removePendingImage,
                         onPreviewImage = { previewImagePath = it },
                         onSendClick = {
@@ -304,6 +309,14 @@ fun ChatScreen(
             onDismiss = { showModelPicker = false },
             onSelectModel = { pid, mid -> viewModel.selectModel(pid, mid) },
             onOpenApiConfig = onOpenApiConfig
+        )
+    }
+
+    if (showThinkingSheet) {
+        ThinkingEffortBottomSheet(
+            currentEffort = settings.thinkingEffort,
+            onSelect = viewModel::setThinkingEffort,
+            onDismiss = { showThinkingSheet = false }
         )
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.aurachat.app.BuildConfig
 import com.aurachat.app.data.local.ThemeMode
 import com.aurachat.app.data.local.UserSettings
+import com.aurachat.app.data.model.ThinkingEffort
 import com.aurachat.app.ui.MainViewModel
 import com.aurachat.app.ui.theme.AuraTheme
 import java.util.Locale
@@ -182,7 +183,51 @@ fun SettingsScreen(
                 )
             }
 
-            // 3. Temperature 采样温度
+            // 3. 默认思考深度
+            SettingsSection(title = "默认思考深度（Thinking Effort）") {
+                val effortRows = remember { ThinkingEffort.entries.chunked(3) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    effortRows.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { effort ->
+                                val selected = settings.thinkingEffort == effort
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary else colors.surfaceSubtle
+                                        )
+                                        .border(
+                                            0.75.dp,
+                                            if (selected) MaterialTheme.colorScheme.primary else colors.hairlineBorder,
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable { viewModel.setThinkingEffort(effort) }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = effort.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else colors.textPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = "${settings.thinkingEffort.label}：${settings.thinkingEffort.description}（也可在对话输入框下方随时切换）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted
+                )
+            }
+
+            // 4. Temperature 采样温度
             SettingsSection(title = "创造力（Temperature）") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

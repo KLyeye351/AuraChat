@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
@@ -80,6 +81,7 @@ import com.aurachat.app.data.model.ChatMessage
 import com.aurachat.app.data.model.MessageRole
 import com.aurachat.app.data.model.ModelBrand
 import com.aurachat.app.data.model.ProviderConfig
+import com.aurachat.app.data.model.ThinkingEffort
 import com.aurachat.app.ui.icons.ModelBrandAvatar
 import com.aurachat.app.ui.icons.ModelBrandIcon
 import com.aurachat.app.ui.theme.AuraTheme
@@ -416,17 +418,19 @@ private fun StreamingPulseDot() {
 }
 
 /**
- * 底部悬浮圆角输入栏：一键调用相机拍照、相册选图、图片缩略图预览与发送/停止控制。
+ * 底部极简双行悬浮输入胶囊：上方全宽输入框，下方工具栏含相机拍照、相册选图、思考深度一键调节与发送/停止按钮。
  */
 @Composable
 fun ChatInputBar(
     text: String,
     pendingImages: List<String>,
+    thinkingEffort: ThinkingEffort,
     isStreaming: Boolean,
     isProcessingImage: Boolean,
     onTextChange: (String) -> Unit,
     onCameraClick: () -> Unit,
     onGalleryClick: () -> Unit,
+    onThinkingClick: () -> Unit,
     onRemoveImage: (String) -> Unit,
     onPreviewImage: (String) -> Unit,
     onSendClick: () -> Unit,
@@ -434,6 +438,7 @@ fun ChatInputBar(
 ) {
     val colors = AuraTheme.colors
     val canSend = text.isNotBlank() || pendingImages.isNotEmpty()
+    val isThinkingActive = thinkingEffort != ThinkingEffort.AUTO && thinkingEffort != ThinkingEffort.OFF
 
     Column(
         modifier = Modifier
@@ -503,48 +508,21 @@ fun ChatInputBar(
             }
         }
 
-        // 主胶囊输入框
-        Row(
+        // 双行圆角输入胶囊（类 ChatGPT / Claude 宽敞排版）
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(colors.surfaceElevated)
-                .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(26.dp))
-                .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.Bottom
+                .border(0.75.dp, colors.hairlineBorder, RoundedCornerShape(24.dp))
+                .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp)
         ) {
-            // 相机一键拍照按钮
-            IconButton(
-                onClick = onCameraClick,
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.PhotoCamera,
-                    contentDescription = "调用相机拍照",
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-
-            // 相册选图按钮
-            IconButton(
-                onClick = onGalleryClick,
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Image,
-                    contentDescription = "从相册选择图片",
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-
-            // 极简多行文本输入框
+            // 顶部全宽多行输入区
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 38.dp, max = 140.dp)
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 26.dp, max = 136.dp)
+                    .padding(horizontal = 2.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (text.isEmpty()) {
@@ -566,35 +544,258 @@ fun ChatInputBar(
                 )
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 发送 / 停止生成按钮
-            val buttonBg = when {
-                isStreaming -> MaterialTheme.colorScheme.primary
-                canSend -> MaterialTheme.colorScheme.primary
-                else -> colors.hairlineBorder
-            }
-            val iconTint = when {
-                isStreaming || canSend -> MaterialTheme.colorScheme.onPrimary
-                else -> colors.textMuted
-            }
+            // 底部快捷工具栏：相机 / 相册 / 思考深度胶囊 + 发送按钮
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    IconButton(
+                        onClick = onCameraClick,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PhotoCamera,
+                            contentDescription = "调用相机拍照",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
+                    IconButton(
+                        onClick = onGalleryClick,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Image,
+                            contentDescription = "从相册选择图片",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    // 思考深度快捷切换胶囊
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (isThinkingActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                else colors.canvas.copy(alpha = 0.7f)
+                            )
+                            .border(
+                                0.75.dp,
+                                if (isThinkingActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                else colors.hairlineBorder,
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clickable(onClick = onThinkingClick)
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Psychology,
+                            contentDescription = "调节思考深度",
+                            tint = if (isThinkingActive) colors.textPrimary else colors.textSecondary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = thinkingEffort.badgeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (isThinkingActive) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = if (isThinkingActive) colors.textPrimary else colors.textSecondary
+                        )
+                    }
+                }
+
+                // 发送 / 停止生成按钮
+                val buttonBg = when {
+                    isStreaming -> MaterialTheme.colorScheme.primary
+                    canSend -> MaterialTheme.colorScheme.primary
+                    else -> colors.hairlineBorder
+                }
+                val iconTint = when {
+                    isStreaming || canSend -> MaterialTheme.colorScheme.onPrimary
+                    else -> colors.textMuted
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(buttonBg)
+                        .clickable(enabled = isStreaming || canSend) {
+                            if (isStreaming) onStopClick() else onSendClick()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isStreaming) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward,
+                        contentDescription = if (isStreaming) "停止生成" else "发送消息",
+                        tint = iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 思考深度调节底部弹窗：支持默认 / 关闭 / 浅度 / 中度 / 深度 / 极致六档调节。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThinkingEffortBottomSheet(
+    currentEffort: ThinkingEffort,
+    onSelect: (ThinkingEffort) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = AuraTheme.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.canvas,
+        contentColor = colors.textPrimary,
+        dragHandle = null
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 20.dp, start = 18.dp, end = 18.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(buttonBg)
-                    .clickable(enabled = isStreaming || canSend) {
-                        if (isStreaming) onStopClick() else onSendClick()
-                    },
-                contentAlignment = Alignment.Center
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colors.hairlineBorder)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "思考深度调节",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "自动适配 DeepSeek、GPT-6、Claude、Gemini、通义千问等主流推理参数",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ThinkingEffort.entries.forEach { effort ->
+                    val selected = effort == currentEffort
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) colors.surfaceElevated else Color.Transparent)
+                            .border(
+                                width = if (selected) 1.dp else 0.5.dp,
+                                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                else colors.hairlineBorder.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable {
+                                onSelect(effort)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ThinkingLevelIndicator(
+                                levelBars = effort.levelBars,
+                                active = selected
+                            )
+                            Column {
+                                Text(
+                                    text = effort.label,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = effort.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textMuted
+                                )
+                            }
+                        }
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = "已选中",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThinkingLevelIndicator(
+    levelBars: Int,
+    active: Boolean
+) {
+    val colors = AuraTheme.colors
+    val filledColor = if (active) colors.textPrimary else colors.textSecondary
+    val emptyColor = colors.hairlineBorder
+
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(colors.surfaceSubtle),
+        contentAlignment = Alignment.Center
+    ) {
+        if (levelBars < 0) {
+            Icon(
+                imageVector = Icons.Outlined.Psychology,
+                contentDescription = null,
+                tint = filledColor,
+                modifier = Modifier.size(17.dp)
+            )
+        } else {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Icon(
-                    imageVector = if (isStreaming) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward,
-                    contentDescription = if (isStreaming) "停止生成" else "发送消息",
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
+                val heights = listOf(5.dp, 8.dp, 11.dp, 14.dp)
+                heights.forEachIndexed { idx, h ->
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(h)
+                            .clip(RoundedCornerShape(1.5.dp))
+                            .background(if (idx < levelBars) filledColor else emptyColor)
+                    )
+                }
             }
         }
     }

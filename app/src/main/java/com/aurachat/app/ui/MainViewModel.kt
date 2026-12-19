@@ -11,6 +11,7 @@ import com.aurachat.app.data.model.ChatMessage
 import com.aurachat.app.data.model.Conversation
 import com.aurachat.app.data.model.MessageRole
 import com.aurachat.app.data.model.ProviderConfig
+import com.aurachat.app.data.model.ThinkingEffort
 import com.aurachat.app.data.network.ConnectionTestResult
 import com.aurachat.app.util.ImageUtils
 import kotlinx.coroutines.CancellationException
@@ -423,6 +424,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setImageMaxDimension(maxDim: Int) {
         viewModelScope.launch { repository.setImageMaxDimension(maxDim) }
+    }
+
+    fun setThinkingEffort(effort: ThinkingEffort) {
+        viewModelScope.launch { repository.setThinkingEffort(effort) }
     }
 
     fun showToast(message: String) {

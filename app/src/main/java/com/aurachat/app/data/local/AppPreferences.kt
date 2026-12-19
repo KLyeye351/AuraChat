@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.aurachat.app.data.model.ThinkingEffort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -28,7 +29,8 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
     val temperature: Float = 0.7f,
-    val imageMaxDimension: Int = 1280
+    val imageMaxDimension: Int = 1280,
+    val thinkingEffort: ThinkingEffort = ThinkingEffort.AUTO
 ) {
     companion object {
         const val DEFAULT_SYSTEM_PROMPT =
@@ -42,6 +44,7 @@ class AppPreferences(private val context: Context) {
         val SYSTEM_PROMPT = stringPreferencesKey("system_prompt")
         val TEMPERATURE = floatPreferencesKey("temperature")
         val IMAGE_MAX_DIMENSION = intPreferencesKey("image_max_dimension")
+        val THINKING_EFFORT = stringPreferencesKey("thinking_effort")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -49,7 +52,8 @@ class AppPreferences(private val context: Context) {
             themeMode = ThemeMode.fromNameSafe(prefs[Keys.THEME_MODE]),
             systemPrompt = prefs[Keys.SYSTEM_PROMPT] ?: UserSettings.DEFAULT_SYSTEM_PROMPT,
             temperature = (prefs[Keys.TEMPERATURE] ?: 0.7f).coerceIn(0f, 1.5f),
-            imageMaxDimension = prefs[Keys.IMAGE_MAX_DIMENSION] ?: 1280
+            imageMaxDimension = prefs[Keys.IMAGE_MAX_DIMENSION] ?: 1280,
+            thinkingEffort = ThinkingEffort.fromNameSafe(prefs[Keys.THINKING_EFFORT])
         )
     }
 
@@ -67,5 +71,9 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setImageMaxDimension(maxDim: Int) {
         context.dataStore.edit { it[Keys.IMAGE_MAX_DIMENSION] = maxDim }
+    }
+
+    suspend fun setThinkingEffort(effort: ThinkingEffort) {
+        context.dataStore.edit { it[Keys.THINKING_EFFORT] = effort.name }
     }
 }

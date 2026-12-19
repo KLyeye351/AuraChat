@@ -3,7 +3,9 @@ package com.aurachat.app.data.network
 import com.aurachat.app.data.model.ApiProtocol
 import com.aurachat.app.data.model.ChatMessage
 import com.aurachat.app.data.model.MessageRole
+import com.aurachat.app.data.model.ModelBrand
 import com.aurachat.app.data.model.ProviderConfig
+import com.aurachat.app.data.model.ThinkingEffort
 import com.aurachat.app.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -70,7 +72,8 @@ class AiApiClient {
         history: List<ChatMessage>,
         systemPrompt: String,
         temperature: Float,
-        imageMaxDimension: Int
+        imageMaxDimension: Int,
+        thinkingEffort: ThinkingEffort = ThinkingEffort.AUTO
     ): Flow<StreamChunk> = flow {
         when (provider.protocol) {
             ApiProtocol.OPENAI_COMPATIBLE -> streamOpenAiCompatible(
@@ -79,7 +82,8 @@ class AiApiClient {
                 history = history,
                 systemPrompt = systemPrompt,
                 temperature = temperature,
-                imageMaxDimension = imageMaxDimension
+                imageMaxDimension = imageMaxDimension,
+                thinkingEffort = thinkingEffort
             ) { emit(it) }
 
             ApiProtocol.ANTHROPIC -> streamAnthropic(
@@ -88,7 +92,8 @@ class AiApiClient {
                 history = history,
                 systemPrompt = systemPrompt,
                 temperature = temperature,
-                imageMaxDimension = imageMaxDimension
+                imageMaxDimension = imageMaxDimension,
+                thinkingEffort = thinkingEffort
             ) { emit(it) }
 
             ApiProtocol.GEMINI -> streamGemini(
@@ -97,7 +102,8 @@ class AiApiClient {
                 history = history,
                 systemPrompt = systemPrompt,
                 temperature = temperature,
-                imageMaxDimension = imageMaxDimension
+                imageMaxDimension = imageMaxDimension,
+                thinkingEffort = thinkingEffort
             ) { emit(it) }
         }
     }.flowOn(Dispatchers.IO)
@@ -109,6 +115,7 @@ class AiApiClient {
         systemPrompt: String,
         temperature: Float,
         imageMaxDimension: Int,
+        thinkingEffort: ThinkingEffort,
         emitChunk: suspend (StreamChunk) -> Unit
     ) {
         val url = resolveOpenAiChatUrl(provider.baseUrl)
@@ -164,15 +171,14 @@ class AiApiClient {
             }
         }
 
-        val omitTemperature = modelId.lowercase().let {
-            val short = it.substringAfterLast('/')
-            short.startsWith("o1") ||
-                short.startsWith("o3") ||
-                short.startsWith("o4") ||
-                short.startsWith("gpt-5") ||
-                short.startsWith("gpt-6") ||
-                short.contains("reasoning")
-        }
+        val detectedBrand = ModelBrand.detect(modelId, fallback = provider.brand, baseUrl = provider.baseUrl)
+        val lowerShort = modelId.lowercase().substringAfterLast('/')
+        val omitTemperature = lowerShort.startsWith("o1") ||
+            lowerShort.startsWith("o3") ||
+            lowerShort.startsWith("o4") ||
+            lowerShort.startsWith("gpt-5") ||
+            lowerShort.startsWith("gpt-6") ||
+            lowerShort.contains("reasoning")
 
         val bodyJson = buildJsonObject {
             put("model", modelId)
@@ -180,6 +186,82 @@ class AiApiClient {
             put("stream", true)
             if (!omitTemperature) {
                 put("temperature", temperature.toDouble())
+            }
+            if (thinkingEffort != ThinkingEffort.AUTO) {
+                when (detectedBrand) {
+                    ModelBrand.DEEPSEEK -> {
+                        if (thinkingEffort == ThinkingEffort.OFF) {
+                            put("thinking", buildJsonObject { put("type", "disabled") })
+                            put("reasoning_effort", "none")
+                        } else {
+                            val effort = when (thinkingEffort) {
+                                ThinkingEffort.LOW -> "low"
+                                ThinkingEffort.MEDIUM -> "medium"
+                                ThinkingEffort.HIGH -> "high"
+                                ThinkingEffort.MAX -> "max"
+                                else -> "high"
+                            }
+                            put("thinking", buildJsonObject { put("type", "enabled") })
+                            put("reasoning_effort", effort)
+                        }
+                    }
+
+                    ModelBrand.QWEN -> {
+                        if (thinkingEffort == ThinkingEffort.OFF) {
+                            put("enable_thinking", false)
+                        } else {
+                            val budget = when (thinkingEffort) {
+                                ThinkingEffort.LOW -> 1024
+                                ThinkingEffort.MEDIUM -> 4096
+                                ThinkingEffort.HIGH -> 16384
+                                ThinkingEffort.MAX -> 32768
+                                else -> 4096
+                            }
+                            put("enable_thinking", true)
+                            put("thinking_budget", budget)
+                        }
+                    }
+
+                    ModelBrand.GLM, ModelBrand.DOUBAO -> {
+                        if (thinkingEffort == ThinkingEffort.OFF) {
+                            put("thinking", buildJsonObject { put("type", "disabled") })
+                        } else {
+                            put("thinking", buildJsonObject { put("type", "enabled") })
+                            val effort = when (thinkingEffort) {
+                                ThinkingEffort.LOW -> "low"
+                                ThinkingEffort.MEDIUM -> "medium"
+                                ThinkingEffort.HIGH, ThinkingEffort.MAX -> "high"
+                                else -> "medium"
+                            }
+                            put("reasoning_effort", effort)
+                        }
+                    }
+
+                    ModelBrand.GROK -> {
+                        val effort = when (thinkingEffort) {
+                            ThinkingEffort.OFF -> if (lowerShort.contains("reasoning")) "low" else null
+                            ThinkingEffort.LOW -> "low"
+                            ThinkingEffort.MEDIUM -> "medium"
+                            ThinkingEffort.HIGH -> "high"
+                            ThinkingEffort.MAX -> "xhigh"
+                            else -> null
+                        }
+                        if (effort != null) put("reasoning_effort", effort)
+                    }
+
+                    else -> {
+                        // OpenAI GPT-6 / o-series / OpenRouter / Kimi / Mistral 等通用 OpenAI 兼容协议
+                        val effort = when (thinkingEffort) {
+                            ThinkingEffort.OFF -> if (lowerShort.contains("astra")) "low" else "none"
+                            ThinkingEffort.LOW -> "low"
+                            ThinkingEffort.MEDIUM -> "medium"
+                            ThinkingEffort.HIGH -> "high"
+                            ThinkingEffort.MAX -> if (lowerShort.startsWith("gpt-6")) "xhigh" else "high"
+                            else -> null
+                        }
+                        if (effort != null) put("reasoning_effort", effort)
+                    }
+                }
             }
         }.toString()
 
@@ -256,6 +338,7 @@ class AiApiClient {
         systemPrompt: String,
         temperature: Float,
         imageMaxDimension: Int,
+        thinkingEffort: ThinkingEffort,
         emitChunk: suspend (StreamChunk) -> Unit
     ) {
         val url = resolveAnthropicMessagesUrl(provider.baseUrl)
@@ -296,11 +379,53 @@ class AiApiClient {
             }
         }
 
+        val lowerModel = modelId.lowercase()
+        val isClaude5Plus = lowerModel.contains("-5-") ||
+            lowerModel.contains("-5.") ||
+            lowerModel.contains("fable")
+        val useLegacyThinking = !isClaude5Plus &&
+            thinkingEffort != ThinkingEffort.AUTO &&
+            thinkingEffort != ThinkingEffort.OFF
+        val sendThinkingParam = thinkingEffort != ThinkingEffort.AUTO && (isClaude5Plus || useLegacyThinking)
+
+        val maxTokens = when (thinkingEffort) {
+            ThinkingEffort.MAX -> 32768
+            ThinkingEffort.HIGH -> 16384
+            else -> 8192
+        }
+
         val bodyJson = buildJsonObject {
             put("model", modelId)
-            put("max_tokens", 8192)
+            put("max_tokens", maxTokens)
             put("stream", true)
-            put("temperature", temperature.coerceIn(0f, 1f).toDouble())
+            if (!sendThinkingParam) {
+                put("temperature", temperature.coerceIn(0f, 1f).toDouble())
+            }
+            if (thinkingEffort != ThinkingEffort.AUTO) {
+                if (isClaude5Plus) {
+                    put("thinking", buildJsonObject { put("type", "adaptive") })
+                    val effort = when (thinkingEffort) {
+                        ThinkingEffort.OFF, ThinkingEffort.LOW -> "low"
+                        ThinkingEffort.MEDIUM -> "medium"
+                        ThinkingEffort.HIGH -> "high"
+                        ThinkingEffort.MAX -> "max"
+                        else -> "medium"
+                    }
+                    put("output_config", buildJsonObject { put("effort", effort) })
+                } else if (useLegacyThinking) {
+                    val budget = when (thinkingEffort) {
+                        ThinkingEffort.LOW -> 2048
+                        ThinkingEffort.MEDIUM -> 6144
+                        ThinkingEffort.HIGH -> 12288
+                        ThinkingEffort.MAX -> 24576
+                        else -> 4096
+                    }
+                    put("thinking", buildJsonObject {
+                        put("type", "enabled")
+                        put("budget_tokens", budget)
+                    })
+                }
+            }
             if (systemPrompt.isNotBlank()) {
                 put("system", systemPrompt.trim())
             }
@@ -373,6 +498,7 @@ class AiApiClient {
         systemPrompt: String,
         temperature: Float,
         imageMaxDimension: Int,
+        thinkingEffort: ThinkingEffort,
         emitChunk: suspend (StreamChunk) -> Unit
     ) {
         val url = resolveGeminiStreamUrl(provider.baseUrl, modelId, provider.apiKey.trim())
@@ -412,6 +538,10 @@ class AiApiClient {
             }
         }
 
+        val lowerModel = modelId.lowercase()
+        val isLegacyGemini25 = lowerModel.contains("gemini-2.5") || lowerModel.contains("gemini-2.0")
+        val isGemini4Plus = lowerModel.contains("gemini-4")
+
         val bodyJson = buildJsonObject {
             if (systemPrompt.isNotBlank()) {
                 put("systemInstruction", buildJsonObject {
@@ -423,6 +553,35 @@ class AiApiClient {
             put("contents", contentsArray)
             put("generationConfig", buildJsonObject {
                 put("temperature", temperature.toDouble())
+                if (thinkingEffort != ThinkingEffort.AUTO) {
+                    if (isLegacyGemini25) {
+                        val budget = when (thinkingEffort) {
+                            ThinkingEffort.OFF -> 0
+                            ThinkingEffort.LOW -> 2048
+                            ThinkingEffort.MEDIUM -> 6144
+                            ThinkingEffort.HIGH -> 12288
+                            ThinkingEffort.MAX -> 24576
+                            else -> -1
+                        }
+                        put("thinkingConfig", buildJsonObject {
+                            put("thinkingBudget", budget)
+                            if (budget > 0) put("includeThoughts", true)
+                        })
+                    } else {
+                        val level = when (thinkingEffort) {
+                            ThinkingEffort.OFF -> "MINIMAL"
+                            ThinkingEffort.LOW -> "LOW"
+                            ThinkingEffort.MEDIUM -> "MEDIUM"
+                            ThinkingEffort.HIGH -> "HIGH"
+                            ThinkingEffort.MAX -> if (isGemini4Plus) "XHIGH" else "HIGH"
+                            else -> "MEDIUM"
+                        }
+                        put("thinkingConfig", buildJsonObject {
+                            put("thinkingLevel", level)
+                            put("includeThoughts", thinkingEffort != ThinkingEffort.OFF)
+                        })
+                    }
+                }
             })
         }.toString()
 

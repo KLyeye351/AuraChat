@@ -23,9 +23,12 @@
   - **Anthropic Claude 原生协议**：支持 `/v1/messages` 流式输出、多模态图片输入与 Thinking 思考块。
   - **Google Gemini 原生协议**：支持 `streamGenerateContent` SSE 流式与 `inlineData` 视觉理解。
   - 支持 **一键拉取远端模型列表** 与 **实时连通性 / 延迟测试**。
-- **内置 12 款热门模型矢量图标**
-  - 使用 Jetpack Compose `Canvas` 高精度绘制：**OpenAI、Claude、Gemini、DeepSeek、通义千问、Grok、Kimi、智谱 GLM、Llama、Mistral、豆包、自定义 API**。
+- **内置 12 款热门模型官方标准矢量图标**
+  - 采用与主流开源生态一致的标准矢量图形（原生 Android `VectorDrawable`）：**OpenAI、Claude、Gemini、DeepSeek、通义千问、Grok、Kimi、智谱 GLM、Meta / Llama、Mistral、豆包、自定义 API**，并自动适配浅色与深色模式。
   - 接入聚合中转站（如 OpenRouter / OneAPI）时自动按模型 ID 识别并匹配对应图标。
+- **思考深度一键调节（Thinking Effort）**
+  - 对话输入栏内置 **默认 / 关闭 / 浅度 / 中度 / 深度 / 极致** 六档思考深度快捷切换，并在设置页同步保存。
+  - 自动适配 DeepSeek V4（`reasoning_effort` + `thinking`）、OpenAI GPT-6 / Grok、Anthropic Claude 5.5 自适应思考（`output_config.effort`）、Google Gemini 4（`thinkingConfig.thinkingLevel`）、通义千问（`enable_thinking` + `thinking_budget`）与智谱 GLM / 豆包。
 - **一键调用系统相机与视觉多模态**
   - 集成 Android 原生 `TakePicture` + `FileProvider` + 运行时相机权限申请。
   - 自动读取 EXIF 方向校正、等比压缩、私有目录持久化并 Base64 编码上传，同时支持现代 Photo Picker 多图选择与全屏预览。
